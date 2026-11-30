@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>StudyBoard AI — умное расписание дня</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--line:#e6e8f0;--text:#1c2033;--muted:#7b8199;--blue:#4f6bff;--violet:#8b5cf6;--red:#f43f5e;--grad:linear-gradient(135deg,#4f6bff,#8b5cf6)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.45}
+header{background:var(--grad);color:#fff;padding:22px 20px}
+header h1{font-size:24px;letter-spacing:-.02em}
+header p{opacity:.9;margin-top:4px;font-size:14px}
+.wrap{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:380px 1fr;gap:18px;align-items:start}
+.col{display:flex;flex-direction:column;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 6px 20px rgba(28,32,51,.05)}
+.card h2{font-size:16px;margin-bottom:12px}
+.muted{color:var(--muted)}.small{font-size:13px}
+label{display:block;font-size:12px;font-weight:700;margin:8px 0 4px}
+input,select{width:100%;padding:10px 12px;border:1.5px solid transparent;background:#f1f3f9;border-radius:12px;font:inherit;outline:none}
+input:focus,select:focus{border-color:var(--blue);background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px}
+.btn{padding:10px 16px;background:var(--grad);color:#fff;font-weight:700;margin-top:10px;width:100%}
+.btn.ghost{background:#eef0f7;color:var(--text)}
+.btn.danger{background:#fde8ec;color:#be123c}
+.btn:hover{filter:brightness(.96)}
+.items{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.item{display:flex;align-items:center;gap:8px;background:#f5f6fb;padding:8px 10px;border-radius:12px;font-size:14px}
+.item span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item button{background:none;color:var(--muted);font-size:16px;padding:2px 6px}
+.item button:hover{color:var(--red)}
+.chip{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;color:#fff;white-space:nowrap}
+.tl{display:flex;flex-direction:column;gap:8px}
+.blk{display:flex;gap:12px;align-items:stretch}
+.time{width:56px;flex-shrink:0;font-size:13px;color:var(--muted);font-weight:600;padding-top:10px;text-align:right}
+.box{flex:1;border-radius:14px;padding:10px 14px;border-left:5px solid var(--c,#999);background:color-mix(in srgb,var(--c,#999) 12%,#fff)}
+.box.sleep{--c:#64748b;background:#eef0f5}
+.box.routine{--c:#94a3b8}
+.box.free{background:#fff;border:1.5px dashed #c9cee0;border-left:5px dashed #c9cee0;color:var(--muted)}
+.box.fixed{background:#f4f5f9}
+.box .t{font-weight:700;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box .m{font-size:12px;color:var(--muted);margin-top:2px}
+.fb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.fb button{background:#fff;border:1px solid var(--line);padding:5px 10px;font-size:13px}
+.fb button:hover{border-color:var(--blue);color:var(--blue)}
+.warn{background:#fff7e6;color:#b45309;padding:10px 14px;border-radius:12px;margin-bottom:12px;font-size:14px}
+.top-actions{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.top-actions button{padding:9px 14px;font-weight:700;margin:0;width:auto}
+.heat{display:grid;grid-template-columns:70px repeat(24,1fr);gap:2px;align-items:center;font-size:11px}
+.heat .c{height:20px;border-radius:4px}
+.heat .h{text-align:center;color:var(--muted)}
+.stats{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.stat{flex:1;min-width:110px;background:#f5f6fb;border-radius:12px;padding:10px 12px}
+.stat b{display:block;font-size:22px;color:var(--violet)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1c2033;color:#fff;padding:12px 18px;border-radius:14px;z-index:9;font-weight:600;max-width:90%}
+.toast.err{background:#e11d48}
+.tabsbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tabs{max-width:1180px;margin:0 auto;display:flex;gap:6px;padding:10px 18px;overflow-x:auto}
+.tab{flex:1;min-width:64px;padding:10px 8px;background:#f1f3f9;color:var(--text);font-weight:700;border-radius:12px;white-space:nowrap}
+.tab.on{background:var(--grad);color:#fff}
+.tab .ok{color:#10b981}.tab.on .ok{color:#fff}
+.weekgrid{max-width:1180px;margin:0 auto;padding:18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.wcard h3{font-size:16px;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.wi{display:flex;gap:8px;font-size:13px;padding:6px 8px;border-radius:10px;margin-top:5px;background:color-mix(in srgb,var(--c,#999) 14%,#fff);border-left:4px solid var(--c,#999)}
+.wi b{white-space:nowrap}
+.wcard .btn{margin-top:12px;padding:8px 12px}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#fde8ec;color:#be123c}
+.badge.ok{background:#dcfce7;color:#047857}
+.hint{max-width:1180px;margin:0 auto;padding:14px 18px 0}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}.heat{font-size:9px;grid-template-columns:52px repeat(24,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>StudyBoard AI</h1>
+  <p>Расскажите про свой день — нейросеть составит расписание и будет подстраиваться под вас</p>
+</header>
+
+<div class="tabsbar"><div class="tabs" id="tabs"></div></div>
+
+<div id="weekView" hidden>
+  <div class="hint"><div class="card"><h2 style="margin:0">📅 Ваша неделя</h2>
+    <p class="small muted" style="margin-top:4px">Так выглядит расписание на всю неделю. Нажмите «Открыть», чтобы поправить любой день.</p></div></div>
+  <div class="weekgrid" id="weekGrid"></div>
+</div>
+
+<div class="wrap" id="dayView">
+  <div class="col">
+    <div class="card">
+      <h2>1. Режим дня <span class="small muted">(одинаковый для всей недели)</span></h2>
+      <div class="row">
+        <div><label for="s_wake">Подъём</label><input type="time" id="s_wake"></div>
+        <div><label for="s_sleep">Сон, часов</label><input type="number" id="s_sleep" min="4" max="12" step="0.5"></div>
+        <div><label for="s_routine">Сборы, мин</label><input type="number" id="s_routine" min="0" max="180" step="5"></div>
+      </div>
+      <button class="btn ghost" id="saveSettings">Сохранить режим</button>
+      <p class="small muted" style="margin-top:8px" id="bedInfo"></p>
+    </div>
+
+    <div class="card">
+      <h2>2. Жёсткие события — <span class="dayName"></span></h2>
+      <p class="small muted">Пары, дорога, свидание или прогулка в конкретное время.</p>
+      <label for="e_name">Название</label><input id="e_name" maxlength="60" placeholder="Например: Пары">
+      <div class="row">
+        <div><label for="e_start">Начало</label><input type="time" id="e_start"></div>
+        <div><label for="e_end">Конец</label><input type="time" id="e_end"></div>
+      </div>
+      <label for="e_cat">Категория</label><select id="e_cat"></select>
+      <button class="btn" id="addEvent">Добавить событие</button>
+      <button class="btn ghost" id="copyPrev" hidden>Скопировать события с предыдущего дня</button>
+      <div class="items" id="eventList"></div>
+    </div>
+
+    <div class="card">
+      <h2>3. Дела на этот день — <span class="dayName"></span></h2>
+      <p class="small muted">ИИ сам выберет для них время.</p>
+      <label for="t_name">Название</label><input id="t_name" maxlength="60" placeholder="Например: Домашка">
+      <div class="row">
+        <div><label for="t_dur">Длительность, мин</label><input type="number" id="t_dur" min="15" max="600" step="15" value="60"></div>
+        <div><label for="t_cat">Категория</label><select id="t_cat"></select></div>
+      </div>
+      <button class="btn" id="addTask">Добавить дело</button>
+      <div class="items" id="taskList"></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="card">
+      <h2>Расписание: <span class="dayName"></span></h2>
+      <div class="top-actions">
+        <button class="btn" id="approve">✅ Запомнить день и перейти дальше</button>
+      </div>
+      <div id="unplaced"></div>
+      <div class="tl" id="timeline"></div>
+    </div>
+
+    <div class="card">
+      <h2>🧠 Мозг нейросети</h2>
+      <p class="small muted" style="margin-bottom:10px">Чем ярче клетка, тем сильнее нейросеть считает, что это время подходит для дела. Оцените блоки расписания кнопками, и карта изменится.</p>
+      <div class="stats">
+        <div class="stat"><span class="small muted">Ваших оценок</span><b id="bSamples">0</b></div>
+        <div class="stat"><span class="small muted">Ошибка обучения</span><b id="bLoss">0</b></div>
+      </div>
+      <div class="heat" id="heat"></div>
+      <button class="btn danger" id="resetBrain" style="width:auto;padding:9px 14px">Сбросить память ИИ</button>
+    </div>
+  </div>
+</div>
+
+<div id="toastBox"></div>
+
+<script>
+(function () {
+  'use strict';
+  const COLORS = {'учёба': '#6366f1', 'быт': '#64748b', 'спорт': '#10b981', 'личное': '#ec4899', 'отдых': '#f59e0b'};
+  let state = null;
+  let view = 0;                       // 0..6 - день недели, 'week' - вся неделя
+  const dayParam = () => (typeof view === 'number' ? view : 0);
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : s; return d.innerHTML; };
+
+  function toast(msg, isErr) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' err' : '');
+    t.textContent = msg;
+    $('toastBox').appendChild(t);
+    setTimeout(() => t.remove(), 2800);
+  }
+
+  async function api(url, method, body) {
+    let res;
+    const day = dayParam();
+    if (method === 'DELETE' || !method) url += (url.includes('?') ? '&' : '?') + 'day=' + day;
+    else body = Object.assign({day: day}, body || {});
+    try {
+      res = await fetch(url, {method: method || 'GET', headers: {'Content-Type': 'application/json'},
+                              body: body ? JSON.stringify(body) : undefined});
+    } catch (e) { throw new Error('Нет связи с сервером. Запущен ли python app.py?'); }
+    let data = null;
+    try { data = await res.json(); } catch (e) {}
+    if (!res.ok) throw new Error((data && data.error) || 'Ошибка сервера');
+    return data;
+  }
+
+  async function act(url, method, body, okMsg) {
+    try {
+      state = await api(url, method, body);
+      render();
+      if (okMsg) toast(okMsg);
+    } catch (e) { toast(e.message, true); }
+  }
+
+  function fillSelects() {
+    const opts = state.brain.categories.map((c) => '<option>' + esc(c) + '</option>').join('');
+    if (!$('e_cat').options.length) { $('e_cat').innerHTML = opts; $('t_cat').innerHTML = opts; }
+  }
+
+  function renderSettings() {
+    const s = state.settings;
+    if (document.activeElement !== $('s_wake')) $('s_wake').value = s.wake;
+    if (document.activeElement !== $('s_sleep')) $('s_sleep').value = s.sleep_h;
+    if (document.activeElement !== $('s_routine')) $('s_routine').value = s.routine;
+    $('bedInfo').textContent = 'Отбой в ' + s.bed + ' — так вы поспите ' + s.sleep_h + ' ч.';
+  }
+
+  function chip(cat) {
+    return cat ? '<span class="chip" style="background:' + (COLORS[cat] || '#999') + '">' + esc(cat) + '</span>' : '';
+  }
+
+  function renderLists() {
+    $('eventList').innerHTML = state.events.length ? state.events.map((e) =>
+      '<div class="item"><span><b>' + e.start_text + '–' + e.end_text + '</b> ' + esc(e.name) + '</span>' + chip(e.category) +
+      '<button data-del-event="' + e.id + '" aria-label="Удалить">✕</button></div>').join('')
+      : '<p class="small muted">Пока пусто.</p>';
+    $('taskList').innerHTML = state.tasks.length ? state.tasks.map((t) =>
+      '<div class="item"><span>' + esc(t.name) + ' · ' + t.duration + ' мин</span>' + chip(t.category) +
+      '<button data-del-task="' + t.id + '" aria-label="Удалить">✕</button></div>').join('')
+      : '<p class="small muted">Пока пусто.</p>';
+  }
+
+  function renderPlan() {
+    $('unplaced').innerHTML = state.unplaced.length
+      ? '<div class="warn">⚠ Не удалось уместить: ' + state.unplaced.map(esc).join('; ') +
+        '. Уберите часть дел или сократите сон/сборы.</div>' : '';
+    const wakeText = state.settings.wake;
+    $('timeline').innerHTML = state.plan.map((b) => {
+      const end = (b.type === 'sleep' && b.start > 0) ? wakeText : b.end_text;
+      const color = b.category ? COLORS[b.category] : '';
+      let inner = '<div class="t">' + esc(b.name) + ' ' + chip(b.category) + '</div>' +
+                  '<div class="m">' + b.duration + ' мин' + (b.type === 'fixed' ? ' · фиксировано' : '') + '</div>';
+      if (b.type === 'task') {
+        const d = ' data-cat="' + esc(b.category) + '" data-start="' + b.start + '" data-dur="' + b.duration +
+                  '" data-tid="' + (b.task_id == null ? '' : b.task_id) + '"';
+        inner += '<div class="fb">' +
+          '<button data-fb="like"' + d + '>👍 Нравится</button>' +
+          '<button data-fb="earlier"' + d + '>⏪ Раньше</button>' +
+          '<button data-fb="later"' + d + '>⏩ Позже</button>' +
+          '<button data-fb="dislike"' + d + '>👎 Не то</button></div>';
+      }
+      return '<div class="blk"><div class="time">' + b.start_text + '</div>' +
+             '<div class="box ' + b.type + '"' + (color ? ' style="--c:' + color + '"' : '') + '>' + inner +
+             '<div class="m">до ' + end + '</div></div></div>';
+    }).join('');
+  }
+
+  function renderBrain() {
+    const br = state.brain;
+    $('bSamples').textContent = br.samples;
+    $('bLoss').textContent = br.samples ? br.loss : '—';
+    let html = '<div></div>';
+    for (let h = 0; h < 24; h++) html += '<div class="h">' + (h % 3 === 0 ? h : '') + '</div>';
+    br.categories.forEach((c) => {
+      html += '<div>' + esc(c) + '</div>';
+      br.heat[c].forEach((v, h) => {
+        html += '<div class="c" title="' + esc(c) + ', ' + h + ':00 — ' + Math.round(v * 100) + '%" ' +
+                'style="background:rgba(79,107,255,' + (0.06 + v * 0.94).toFixed(2) + ')"></div>';
+      });
+    });
+    $('heat').innerHTML = html;
+  }
+
+  function renderTabs() {
+    $('tabs').innerHTML = state.week.map((w) =>
+      '<button class="tab' + (view === w.day ? ' on' : '') + '" data-tab="' + w.day + '">' + w.short +
+      (w.saved ? ' <span class="ok">✓</span>' : '') + '</button>').join('') +
+      '<button class="tab' + (view === 'week' ? ' on' : '') + '" data-tab="week">📅 Неделя</button>';
+  }
+
+  function renderWeek() {
+    $('weekGrid').innerHTML = state.week.map((w) => {
+      const items = w.items.length ? w.items.map((i) =>
+        '<div class="wi" style="--c:' + (COLORS[i.category] || '#999') + '"><b>' + i.start_text + '–' + i.end_text + '</b><span>' + esc(i.name) + '</span></div>').join('')
+        : '<p class="small muted">Пока пусто.</p>';
+      return '<div class="card wcard"><h3>' + w.name + ' <span class="badge' + (w.saved ? ' ok' : '') + '">' +
+        (w.saved ? 'готов' : 'не запомнен') + '</span></h3>' + items +
+        (w.unplaced.length ? '<p class="small" style="color:#b45309;margin-top:8px">⚠ Не поместилось: ' + w.unplaced.map(esc).join('; ') + '</p>' : '') +
+        '<button class="btn ghost" data-tab="' + w.day + '">Открыть</button></div>';
+    }).join('');
+  }
+
+  function render() {
+    renderTabs();
+    const isWeek = view === 'week';
+    $('weekView').hidden = !isWeek;
+    $('dayView').hidden = isWeek;
+    if (isWeek) { renderWeek(); return; }
+    document.querySelectorAll('.dayName').forEach((el) => { el.textContent = state.day_name; });
+    $('copyPrev').hidden = view === 0;
+    fillSelects(); renderSettings(); renderLists(); renderPlan(); renderBrain();
+  }
+
+  async function goTo(v) {
+    view = v;
+    try { state = await api('/api/state'); render(); window.scrollTo(0, 0); }
+    catch (e) { toast(e.message, true); }
+  }
+
+  document.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-tab]');
+    if (tab) { goTo(tab.dataset.tab === 'week' ? 'week' : Number(tab.dataset.tab)); return; }
+    const fb = e.target.closest('[data-fb]');
+    if (fb) {
+      const msgs = {like: 'Запомнил, что вам нравится', dislike: 'Понял, пересобрал расписание',
+                    earlier: 'Передвинул раньше и запомнил', later: 'Передвинул позже и запомнил'};
+      const tid = fb.dataset.tid === '' ? null : Number(fb.dataset.tid);
+      act('/api/feedback', 'POST', {action: fb.dataset.fb, category: fb.dataset.cat,
+          start: Number(fb.dataset.start), duration: Number(fb.dataset.dur), task_id: tid}, msgs[fb.dataset.fb]);
+      return;
+    }
+    const de = e.target.closest('[data-del-event]');
+    if (de) { act('/api/events/' + de.dataset.delEvent, 'DELETE', null, 'Событие удалено'); return; }
+    const dt = e.target.closest('[data-del-task]');
+    if (dt) { act('/api/tasks/' + dt.dataset.delTask, 'DELETE', null, 'Дело удалено'); }
+  });
+
+  $('saveSettings').addEventListener('click', () => act('/api/settings', 'PUT',
+    {wake: $('s_wake').value, sleep_h: $('s_sleep').value, routine: $('s_routine').value}, 'Режим сохранён'));
+
+  $('addEvent').addEventListener('click', async () => {
+    try {
+      state = await api('/api/events', 'POST', {name: $('e_name').value, start: $('e_start').value,
+                                                 end: $('e_end').value, category: $('e_cat').value});
+      $('e_name').value = ''; render(); toast('Событие добавлено');
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('addTask').addEventListener('click', async () => {
+    try {
+      state = await api('/api/tasks', 'POST', {name: $('t_name').value, duration: $('t_dur').value,
+                                                category: $('t_cat').value});
+      $('t_name').value = ''; render(); toast('Дело добавлено');
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('approve').addEventListener('click', async () => {
+    const name = state.day_name;
+    const day = dayParam();
+    try {
+      state = await api('/api/save-day', 'POST');
+      if (day < 6) {
+        toast(name + ' запомнен. Теперь заполните: ' + state.week[day + 1].name);
+        await goTo(day + 1);
+      } else {
+        toast('Неделя готова!');
+        await goTo('week');
+      }
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('copyPrev').addEventListener('click', async () => {
+    try {
+      state = await api('/api/copy', 'POST', {source: dayParam() - 1});
+      render();
+      toast(state.copied ? 'Скопировано событий: ' + state.copied : 'Нечего копировать: события уже есть или в прошлом дне их нет');
+    } catch (e) { toast(e.message, true); }
+  });
+
+  $('resetBrain').addEventListener('click', () => {
+    if (confirm('Стереть всё, чему научилась нейросеть?')) act('/api/reset-brain', 'POST', null, 'Память сброшена');
+  });
+
+  api('/api/state').then(async (s) => {
+    state = s;
+    const firstOpen = s.week.findIndex((w) => !w.saved);
+    if (firstOpen === -1) { await goTo('week'); }
+    else if (firstOpen !== 0) { await goTo(firstOpen); }
+    else { render(); }
+  }).catch((e) => toast(e.message, true));
+})();
+</script>
+</body>
+</html>
